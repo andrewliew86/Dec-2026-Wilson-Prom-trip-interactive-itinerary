@@ -1,6 +1,10 @@
 const $=s=>document.querySelector(s), modal=$('dialog'),set=(s,h)=>$(s).innerHTML=h
 let day=0,mode=0,found=[]
-try{found=JSON.parse(localStorage.promPals||'[]')}catch{}
+try{
+ const saved=JSON.parse(localStorage.promPals||'[]')
+ if(Array.isArray(saved)&&saved.every(i=>Number.isInteger(i)&&i>=0&&i<3))found=[...new Set(saved)]
+ else found=[1]
+}catch{found=[1]}
 if(!found.includes(1)&&!localStorageFlag())found.push(1)
 function localStorageFlag(){try{return localStorage.promEdited==='yes'}catch{return false}}
 const link=(label,url)=>'<a target="_blank" rel="noopener" href="'+url+'">'+label+'</a>'
@@ -142,7 +146,7 @@ function render(){
 function filter(k){return k==='galaxy'?'LP off':k==='milky'?'Wide angle':'LP on'}
 function show(tag,name,desc,extra='',key){
  window.stopWalking?.()
- set('#tag',tag);set('#content','<h3>'+name+'</h3>'+snapshot(key)+'<p>'+desc+'</p>'+extra)
+ set('#tag',tag);set('#content','<h3>'+name+'</h3>'+(key?snapshot(key):'')+'<p>'+desc+'</p>'+extra)
  if(!modal.open)modal.showModal();modal.scrollTop=0
 }
 function openSpot(k){ details(k) }
@@ -172,10 +176,13 @@ function details(k){
 function counter(){set('#count','Pals '+found.length+'/3')}
 function pals(){show('Wildlife Walk',found.length===3?'All three spotted!':'Our wildlife pals','Tap each animal we spot. Saved on this device when storage is available.',wildlife.map((v,i)=>'<button class=check aria-pressed="'+found.includes(i)+'" onclick="togglePal('+i+')">'+(found.includes(i)?'✓ ':'○ ')+v+'</button>').join(''))}
 function togglePal(i){found=found.includes(i)?found.filter(x=>x!==i):found.concat(i);try{localStorage.promPals=JSON.stringify(found);localStorage.promEdited="yes"}catch{}counter();pals()}
+counter()
 $('#book').onclick=pals
 $('#info').onclick=()=>show('Our trip','Six days at the Prom','Choose a date or play our whole trip. Open Night on 24 December for the supermoon and Vela. The route home is illustrated and distances are compressed.', '<button class=check onclick="viewMemory()">View the wall map photo</button>')
 $('#us').onclick=()=>show('For Siri, with love','My favourite view is us.','Two sun hats, one little telescope and Christmas ham after two walks. My favourite part was doing it all with you. ♥','<p class=script>Andrew</p>')
-$('.close').onclick=()=>modal.close();modal.onclick=e=>{if(e.target===modal&& !modal.matches(':hover'))modal.close()}
+$('.close').onclick=()=>modal.close();modal.onclick=e=>{if(e.target!==modal)return
+ const b=modal.getBoundingClientRect()
+ if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)modal.close()}
 const memories={
  wild:['memory-wild.jpeg','Kangaroos standing in tall grass under a grey sky'],
  squeak:['memory-squeak.jpeg','Orange-streaked granite boulders on the white sand at Squeaky Beach'],
@@ -219,7 +226,7 @@ $('#photoSize').onclick=()=>{
  const big=$('#photo').classList.toggle('big')
  $('#photoSize').textContent=big?'Fit photo':'Enlarge'
 }
-counter();render()
+render()
 
 $('#fold').onclick=()=>{
  const collapsed=$('.layout').classList.toggle('folded')
