@@ -169,7 +169,7 @@ function details(k){
  if(k==='photos'||k==='home')more+=`<button class=primary onclick="viewMemory('ambermoon')">Supermoon night photos</button>`
  if(k==='home')more+='<button class=primary onclick="openSpot(\'sun\')">Solar watch</button><button class=check onclick="openSpot(\'kit\')">Seestar setup</button>'
  const index=diary.findIndex(v=>v.k===k)
- if(index>=0&&window.goTrip)more=`<button class="primary" onclick="modal.close();goTrip('single',${index})">Visit on the 3D map</button>`+more
+ if(index>=0&&window.goTrip)more=`<button class="primary" onclick="modal.close();goTrip('single',${index})">Visit on the 3D map</button><button class=check onclick="modal.close();goTrip('from',${index})">Play from here</button>`+more
  if(captures[k])more='<button class=primary onclick="viewMemory(\''+k+'\')">Open photo album</button>'
  show(captures[k]?captures[k]+' · Seestar S30 Pro':sky?'Imaging plan · '+filter(k):index>=0?'Day '+(diary[index].d+1)+' · '+(23+diary[index].d)+' December':'Our adventure',name,desc,more,k)
 }
@@ -178,7 +178,7 @@ function pals(){show('Wildlife Walk',found.length===3?'All three spotted!':'Our 
 function togglePal(i){found=found.includes(i)?found.filter(x=>x!==i):found.concat(i);try{localStorage.promPals=JSON.stringify(found);localStorage.promEdited="yes"}catch{}counter();pals()}
 counter()
 $('#book').onclick=pals
-$('#info').onclick=()=>show('Our trip','Six days at the Prom','Choose a date or play our whole trip. Open Night on 24 December for the supermoon and Vela. The route home is illustrated and distances are compressed.', '<button class=check onclick="viewMemory()">View the wall map photo</button>')
+$('#info').onclick=()=>show('Our trip','Six days at the Prom','Choose a date or stop, then press Play to continue from there. Use the circular arrow to restart on Day 1. Open Night on 24 December for the supermoon and Vela. The route home is illustrated and distances are compressed.', '<button class=check onclick="viewMemory()">View the wall map photo</button>')
 $('#us').onclick=()=>show('For Siri, with love','My favourite view is us.','Two sun hats, one little telescope and Christmas ham after two walks. My favourite part was doing it all with you. ♥','<p class=script>Andrew</p>')
 $('.close').onclick=()=>modal.close();modal.onclick=e=>{if(e.target!==modal)return
  const b=modal.getBoundingClientRect()

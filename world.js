@@ -727,12 +727,13 @@ const bar=$('#replay'),run=$('#run'),next=$('#next'),prev=$('#prev')
 let trip=null,cursor=0,arrived=true
 const crumbs=Array.from({length:52},()=>{let o=disc(scene,'!#f57149',0,.21,0,.105,.041,.105);o.visible=false;return o})
 function paintTrip(){
- const paused=trip?.paused,running=trip&&!paused
- const label=running?'Pause':paused?'Resume':'Play trip'
+ const paused=trip?.paused,running=trip?.continuous&&!paused
+ const label=running?'Pause':paused?'Resume':cursor===0?'Play trip':'Play'
  run.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="'+(running?'M4 3h4v14H4zM12 3h4v14h-4z':'M4 2 18 10 4 18Z')+'"/></svg>'+label
  const v=diary[cursor]
  const viewing=mode===0&&v.d===day
- $('#status').innerHTML=viewing?'<small>Day '+(v.d+1)+' · '+(23+v.d)+' Dec'+(!arrived&&trip?' · On our way':'')+'</small>'+brief[v.k]:'<small>23–28 December</small>Our six days'
+ run.title=running?'Pause trip':paused?'Resume trip':'Play from '+(v.d===day?brief[v.k]:'Day '+(day+1))
+ $('#status').innerHTML=viewing?'<small>Day '+(v.d+1)+' · '+(23+v.d)+' Dec'+(!arrived&&trip?' · On our way':'')+'</small>'+brief[v.k]:'<small>Day '+(day+1)+' · '+(23+day)+' Dec</small>'+brief[v.d===day?v.k:diary.find(a=>a.d===day).k]
  prev.disabled=cursor===0;next.disabled=cursor===diary.length-1
  for(const el of document.querySelectorAll('.pin,.entry'))el.classList.toggle('current',viewing&&(el.dataset.stop||el.dataset.key)===v.k)
 }
@@ -766,14 +767,25 @@ function goTrip(kind,index){
  if(portrait)pose(0)
  cancel();setZoom(1)
  if(innerWidth<=850)$('.map').scrollIntoView({behavior:reduce?'instant':'smooth',block:'nearest'})
- const first=kind==='day'?diary.findIndex(v=>v.d===day):index??0
+ const first=kind==='all'?0:kind==='day'?diary.findIndex(v=>v.d===day):index??cursor
  if(first<0)return
- trip={paused:false,end:kind==='all'?diary.length-1:kind==='day'?first+plans[0][day].length-2:first}
+ const continuous=kind==='all'||kind==='from'
+ trip={paused:false,continuous,end:continuous?diary.length-1:first}
  if(kind==='all'){x=stops.pantry[0];z=stops.pantry[1]}
  setLeg(first)
 }
 window.goTrip=goTrip
-run.onclick=()=>{if(!trip)goTrip('all');else{trip.paused=!trip.paused;paintTrip()}}
+run.onclick=()=>{
+ if(!trip){
+  const first=diary[cursor].d===day?cursor:diary.findIndex(v=>v.d===day)
+  goTrip('from',first)
+ }else{
+  if(trip.continuous)trip.paused=!trip.paused
+  else{trip.continuous=true;trip.end=diary.length-1}
+  paintTrip()
+ }
+}
+$('#restart').onclick=()=>goTrip('all')
 next.onclick=()=>goTrip('single',Math.min(cursor+1,diary.length-1))
 prev.onclick=()=>goTrip('single',Math.max(cursor-1,0))
 function advance(dt){
