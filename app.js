@@ -90,11 +90,10 @@ function mapPins(keys){
  const sky=mode===2&&day===1
  const extra=mode===0&&day<5?['home','light','jetty'].filter(k=>!keys.includes(k)):[]
  const here=keys.includes('ham')?extra.filter(k=>k!=='home'):extra
- const picture=[[18,24],[80,29],[18,58],[82,56],[48,84],[48,10]]
  return [...new Set([...keys,...here])].slice(0,6).map((k,i)=>{
   let id=sky?['skyWest','skyEast','skySouth','home'][i]:k
   if(sky&&k==='kit')id='home'
-  return [...picture[i],id,k,brief[k]||spots[k][0]]
+  return [id,k,brief[k]||spots[k][0]]
  })
 }
 function selectDate(d){
@@ -124,10 +123,9 @@ function render(){
  set('#title',title)
  const supernight=day===1&&mode===2
  set('#chapter',supernight?'24–25 Dec · Seestar S30 Pro':mode===0?'Day '+(day+1)+' · Our memories':day===5?'28 Dec · Home':'Night '+(day+1)+' · At the cottage')
- // Position on the picture map, with a matching landmark in the 3D world.
  const spotsToday=events.map(e=>e.split('|')[1])
  const dots=mapPins(spotsToday)
- set('#pins',dots.map(([x,y,landmark,k,t])=>`<button class="pin${mode===0&&spotsToday.includes(k)?' planned':''}" data-stop="${k}" data-landmark="${landmark}" style="left:${x}%;top:${y}%" onclick="openSpot('${k}')">${t}</button>`).join(''))
+ set('#pins',dots.map(([landmark,k,t])=>`<button class="pin${mode===0&&spotsToday.includes(k)?' planned':''}" data-stop="${k}" data-landmark="${landmark}" onclick="openSpot('${k}')">${t}</button>`).join(''))
  set('#entries',events.map(e=>{
   let [t,k]=e.split('|'),[name,,pos]=spots[k],walk=trails[k]
   let when=t==='SUN'?times[day]+' pm · Optional':t
@@ -139,7 +137,7 @@ function render(){
  if(cloudy)set('#entries',stormCard())
  set('#note',mode===0?notes[day]+(day===1?` <button onclick="selectMode(2)">See our supermoon night</button>`:''):supernight?'Two minutes between Moon photos. By Christmas morning, 122 minutes of light from Vela.':day===5?'Six days, five nights and ten photos.':`<button onclick="selectDate(1)">Revisit our Christmas Eve photos</button>`)
 
- window.refreshIsland?.();set('#lights',Array.from({length:mode==2?33:9},(_,i)=>'<i style="left:'+((i*37+3)%96)+'%;top:'+((i*17+4)%94)+'%;animation-delay:-'+i*.37+'s">✦</i>').join(''))
+ window.refreshIsland?.()
 }
 function filter(k){return k==='galaxy'?'LP off':k==='milky'?'Wide angle':'LP on'}
 function show(tag,name,desc,extra='',key){
@@ -175,10 +173,8 @@ function counter(){set('#count','Pals '+found.length+'/3')}
 function pals(){show('Wildlife Walk',found.length===3?'All three spotted!':'Our wildlife pals','Tap each animal we spot. Saved on this device when storage is available.',wildlife.map((v,i)=>'<button class=check aria-pressed="'+found.includes(i)+'" onclick="togglePal('+i+')">'+(found.includes(i)?'✓ ':'○ ')+v+'</button>').join(''))}
 function togglePal(i){found=found.includes(i)?found.filter(x=>x!==i):found.concat(i);try{localStorage.promPals=JSON.stringify(found);localStorage.promEdited="yes"}catch{}counter();pals()}
 $('#book').onclick=pals
-$('#info').onclick=()=>show('Our trip','Six days at the Prom','Choose a date or play our whole trip. Open Night on 24 December for the supermoon and Vela. The route home is illustrated and distances are compressed.')
+$('#info').onclick=()=>show('Our trip','Six days at the Prom','Choose a date or play our whole trip. Open Night on 24 December for the supermoon and Vela. The route home is illustrated and distances are compressed.', '<button class=check onclick="viewMemory()">View the wall map photo</button>')
 $('#us').onclick=()=>show('For Siri, with love','My favourite view is us.','Two sun hats, one little telescope and Christmas ham after two walks. My favourite part was doing it all with you. ♥','<p class=script>Andrew</p>')
-$('#share').onclick=()=>show('For the two of us','Take the map along','Save a self-contained copy and send it to Siri. Open the HTML file in a web browser. The itinerary and map work offline, and each device keeps its own sightings.',location.protocol==='file:'?'Send this file directly.':'<a href="Our-Prom.html" download>Save our map</a><button class=primary onclick="sendCopy(this)">Share a copy</button>')
-async function sendCopy(btn){try{const file=new File([await (await fetch('Our-Prom.html')).blob()],'Our-Prom.html',{type:'text/html'});if(!navigator.canShare?.({files:[file]}))throw Error();await navigator.share({files:[file],title:'Our Wilsons Prom adventure'})}catch(e){if(e.name!='AbortError')btn.textContent='Use Save our map above to share manually'}}
 $('.close').onclick=()=>modal.close();modal.onclick=e=>{if(e.target===modal&& !modal.matches(':hover'))modal.close()}
 const memories={
  wild:['memory-wild.jpeg','Kangaroos standing in tall grass under a grey sky'],
@@ -217,7 +213,6 @@ function viewMemory(k){
  if(!dlg.open)dlg.showModal()
  dlg.scrollTop=$('#paper').scrollLeft=$('#paper').scrollTop=0
 }
-$('#mural').onclick=()=>viewMemory()
 
 $('#photoClose').onclick=()=>$('#photo').close()
 $('#photoSize').onclick=()=>{

@@ -1,5 +1,5 @@
 (()=>{
-const T=THREE, map=$('.map'),host=$('#world'),toggle=$('#switch'),cam=$('#cam'),msg=$('#journey')
+const T=THREE, map=$('.map'),host=$('#world'),cam=$('#cam'),msg=$('#journey')
 const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{antialias:true})||canvas.getContext('webgl',{antialias:true})
 function software(){
  const ctx=canvas.getContext('2d',{alpha:false}),m=new T.Matrix4(),matrix=new T.Matrix4(),normal=new T.Matrix3(),viewMatrix=new T.Matrix4(),v=new T.Vector3(),n=new T.Vector3(),instance=new T.Matrix4()
@@ -541,10 +541,10 @@ ball(boat,red,0,0,0,.81,.26,.35);disc(boat,wood,0,.87,0,.032,1.77,.032)
 cone(boat,cream,0,1.11,0,.63,1.38,.089)
 const heart=group(scene)
 for(let n of [-1,1])ball(heart,'!#ff4f64',n*.094,0,0,.139,.211,.095).rotation.z=-n*.68
-let x=stops.pantry[0],z=stops.pantry[1],yaw=0,zoom=1,focus=1,tx=0,tz=0,playing=true,last=0,phase=0
+let x=stops.pantry[0],z=stops.pantry[1],yaw=0,zoom=1,focus=1,tx=0,tz=0,last=0,phase=0
 let rc=new T.Raycaster(),plane=new T.Plane(vec(0,1,0),0),screen=vec(),pinInfo=[],aspect=1,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
 function resize(){
-if(!playing)return
+
 let w=host.clientWidth,h=host.clientHeight;if(!w||!h)return
 aspect=w/h;r.setPixelRatio(Math.min(devicePixelRatio,1.65));r.setSize(w,h,false)
 }
@@ -664,7 +664,7 @@ window.stopWalking=cancel
 function start(id,dir){
  stopTrip()
  if(portrait)pose(0)
- if(!playing||document.querySelector("dialog[open]"))return
+ if(document.querySelector("dialog[open]"))return
  inputs.set(id,dir);remaining=.42;pulse=dir;paintPad()
 }
 function release(id){if(inputs.delete(id))paintPad()}
@@ -679,7 +679,7 @@ for(const b of pad.querySelectorAll('button[data-dir]')){
  b.onclick=e=>{if(e.detail===0&&!inputs.size){stopTrip();remaining=.42;pulse=b.dataset.dir}}
 }
 window.addEventListener('keydown',e=>{
- if(!playing||document.querySelector("dialog[open]")||!keys[e.key]||e.altKey||e.ctrlKey||e.metaKey)return
+ if(document.querySelector("dialog[open]")||!keys[e.key]||e.altKey||e.ctrlKey||e.metaKey)return
  e.preventDefault()
  if(!e.repeat)start(e.key,keys[e.key])
 })
@@ -762,7 +762,7 @@ function sampleRoute(leg,amount){
  return [a[0]+(b[0]-a[0])*w,a[1]+(b[1]-a[1])*w]
 }
 function goTrip(kind,index){
- if(!playing){playing=true;choose()}
+
  if(portrait)pose(0)
  cancel();setZoom(1)
  if(innerWidth<=850)$('.map').scrollIntoView({behavior:reduce?'instant':'smooth',block:'nearest'})
@@ -801,7 +801,7 @@ function advance(dt){
 }
 
 function change(){
-if(!playing)return
+
 cancel()
 const labels={
  pantry:[11.55,4.07],wild:[1.81,2.18],home:[1.35,5.15],light:[-.5,-11.5],
@@ -832,7 +832,7 @@ function setZoom(v){
  $('#zoom').disabled=zoom>=5
 }
 map.addEventListener('touchstart',e=>{
- if(playing&&e.touches.length===2){pinch=[zoom,Math.max(1,distance(e))];e.preventDefault()}
+ if(e.touches.length===2){pinch=[zoom,Math.max(1,distance(e))];e.preventDefault()}
 },{passive:false})
 map.addEventListener('touchmove',e=>{
  if(pinch&&e.touches.length===2){e.preventDefault();setZoom(pinch[0]*distance(e)/pinch[1])}
@@ -847,19 +847,15 @@ if(portrait===2)return
 if(rc.intersectObjects(people.map(o=>o.root),true).length){cancel();$('#us').click();return}
 if(mode!==2&&rc.intersectObject(beacon,true).length)openSpot('light')
 }
-toggle.hidden=false
-function choose(){bar.hidden=false;map.classList.toggle('playing',playing);cam.hidden=!playing;toggle.textContent=playing?'Picture map':'3D world';setZoom(1);cancel()
-if(playing){resize();change()}else render()}
-toggle.onclick=()=>{stopTrip();playing=!playing;choose()}
 $('#zoom').onclick=()=>setZoom(zoom*1.5)
 $('#wide').onclick=()=>setZoom(zoom/1.5)
 $('#overview').onclick=()=>setZoom(1)
 new ResizeObserver(resize).observe(host)
 function tick(now){
 requestAnimationFrame(tick)
-if(!playing||now-last<(gl?31:44))return
+if(now-last<(gl?31:44))return
 let dt=Math.max(0,Math.min((now-last)/1000,.22)),t=reduce?0:now*.001;last=now
-let moving=playing&&!document.querySelector('dialog[open]')&&(trip?advance(dt):walk(dt))
+let moving=!document.querySelector('dialog[open]')&&(trip?advance(dt):walk(dt))
 let f=reduce?1:1-Math.exp(-dt*6)
 focus+=(zoom-focus)*f
 let close=mixLevel(),follow=clamp(1.85*(1-1/focus),0,1)
@@ -906,5 +902,5 @@ stars.forEach((o,i)=>o.scale.setScalar(.037+.032*S(t*2+i)))
 view();r.render(scene,camera)
 
 }
-choose();if(location.hash==='#portraits')pose(1);tick(100)
+bar.hidden=false;cam.hidden=false;setZoom(1);cancel();resize();change();if(location.hash==='#portraits')pose(1);tick(100)
 })()
